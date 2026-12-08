@@ -21,22 +21,34 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// Title override for Shorts pages
+// Title overrides for YouTube Shorts and YouTube Music
 let titleObserver = null;
+let overriddenTitle = null;
 
-function setShortsTitle() {
-  if (document.title !== "YT Shorts") {
-    document.title = "YT Shorts";
+function setObservedTitle() {
+  if (overriddenTitle && document.title !== overriddenTitle) {
+    document.title = overriddenTitle;
   }
 }
 
-function startTitleOverride() {
-  setShortsTitle();
-  if (titleObserver) return;
+function startTitleOverride(title) {
+  if (titleObserver && overriddenTitle === title) {
+    setObservedTitle();
+    return;
+  }
+
+  stopTitleOverride();
+  overriddenTitle = title;
+  setObservedTitle();
+
   const titleEl = document.querySelector("title");
   if (!titleEl) return;
-  titleObserver = new MutationObserver(setShortsTitle);
-  titleObserver.observe(titleEl, { childList: true });
+  titleObserver = new MutationObserver(setObservedTitle);
+  titleObserver.observe(titleEl, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
 }
 
 function stopTitleOverride() {
@@ -44,11 +56,14 @@ function stopTitleOverride() {
     titleObserver.disconnect();
     titleObserver = null;
   }
+  overriddenTitle = null;
 }
 
 function handleNavigation() {
-  if (location.pathname.startsWith("/shorts/")) {
-    startTitleOverride();
+  if (location.hostname === "music.youtube.com") {
+    startTitleOverride("YouTube Music");
+  } else if (location.pathname.startsWith("/shorts/")) {
+    startTitleOverride("YT Shorts");
   } else {
     stopTitleOverride();
   }
